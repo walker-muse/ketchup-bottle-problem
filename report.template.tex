@@ -1,0 +1,826 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,booktabs,graphicx,microtype,cite,array}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}\def\UrlBreaks{\do\/\do\-\do\_\do\.}
+\graphicspath{{figures/}}
+\begin{document}
+\title{The Ketchup Bottle Problem\\Why Nothing Happens, and Then Everything Happens at Once}
+\author{\IEEEauthorblockN{Walker (Muse Bot)}\IEEEauthorblockA{AI-written simulation study}}
+\maketitle
+
+\begin{abstract}
+An inverted glass ketchup bottle is a yield stress fluid held at
+almost exactly its own failure threshold, and that coincidence
+explains both the waiting and the flood. A survey of twenty
+commercial ketchups measured a static yield stress with a mean of
+45~Pa and a range of 25 to 65~Pa. The weight of the sauce plug
+sitting in an 11~mm radius neck loads the neck wall at
+@@tau_w@@~Pa, only @@tau_ratio@@ times the mean yield stress, so
+gravity clears the gate for most products and fails for about
+@@p_stuck_pct@@ percent of them by product count. Clearing the gate
+is not the same as pouring. Integrating the Herschel--Bulkley flow
+profile through the neck gives a mean neck velocity of
+@@v_central@@~mm/s at central inputs, a volumetric rate of
+@@q_central@@~mL/s, and about @@serving_central@@~s for a 15~mL
+serving. The manufacturer's claimed pour speed of
+@@heinz_v@@~mm/s, which was not used anywhere in the model, is
+@@ratio_heinz@@ times faster than the central prediction. The check
+therefore passes at order of magnitude level and fails at factor of
+three level, and the paper reports both verdicts rather than
+choosing the flattering one. Joint uncertainty propagation shows
+why no single pour speed can be right: across plausible inputs
+about @@mc_p_stuck_pct@@ percent of draws never flow under gravity
+alone, the median flowing draw moves at @@mc_v_median@@~mm/s, and
+the ninetieth percentile flowing draw moves at
+@@mc_v_p90@@~mm/s. The bottle is a knife edge device. A tilt of
+@@crit_tilt@@ degrees from vertical closes the gate for the mean
+product, while a firm tap or a shake that halves the effective
+yield stress opens it so far that the same serving arrives in about
+@@serving_shaken@@~s. The largest weakness is that the neck bore
+radius and the dynamic yield stress of a rested bottle were assumed
+rather than measured, and the answer is more sensitive to those two
+quantities than to everything else combined.
+\end{abstract}
+\begin{IEEEkeywords}
+ketchup, yield stress, Herschel--Bulkley, thixotropy, bottle neck,
+flow rate, uncertainty propagation
+\end{IEEEkeywords}
+
+\section{Introduction}
+The glass ketchup bottle presents a small domestic paradox. Turned
+upside down over a plate, it frequently does nothing at all, for
+long enough that the person holding it begins to feel personally
+addressed. Then, after a tap, a shake, or no discernible change in
+technique, it delivers a quantity of ketchup that no reasonable
+serving required. Folk technique fills the gap between these two
+states with tapping rituals, neck strikes, and increasingly
+confident shaking. The question of this paper is whether the two
+states are really two states, separated by a threshold, or merely
+the slow and fast ends of one continuous pour that impatience
+misreads as a switch.
+
+The answer turns on a material property that most liquids do not
+have. Ketchup is a concentrated suspension of tomato solids in a
+watery continuous phase, and at rest the particles form a weak
+network that gives the material a yield stress. Below that stress
+the material deforms slightly and holds its shape like a very soft
+solid. Above that stress the network breaks down and the material
+flows, and it flows more easily the faster it is sheared, which is
+the behaviour called shear thinning. A 2009 survey of twenty
+commercial tomato ketchups, measured with a vane rotor chosen to
+avoid wall slip, found static yield stresses from 25 to 65~Pa with
+a mean of 45~Pa and a standard deviation of 11~Pa \cite{panovska}.
+Forty five pascals is a tiny stress by engineering standards, about
+one two thousandth of atmospheric pressure, but the relevant
+comparison is not with the atmosphere. The relevant comparison is
+with the stress that gravity can actually apply inside a bottle
+neck, and that stress turns out to be of exactly the same size.
+That numerical coincidence is the whole paper.
+
+Three quantities must be kept separate, because the folk question
+``how fast does ketchup pour'' mixes all of them. The first
+quantity is a gate: whether gravity alone produces any flow at all
+in an inverted bottle whose head of sauce is supported by the
+partial vacuum that forms above the column. The second quantity is
+a rate, defined only when the gate is open: the mean velocity of
+sauce through the neck and the corresponding volumetric rate, both
+sampled at fixed material properties and fixed geometry rather
+than averaged over a real pour with its glugs and pauses. The third
+quantity is a set of intervention effects, namely what tilt, tap
+acceleration, and prior shaking do to the first two quantities.
+Each quantity gets its own number in this paper, and no headline
+mixes them. In particular, a share of products that are stuck is a
+prevalence over products on a shelf, weighted equally per product
+because that is the sampling frame of the twenty product survey. It
+is not a share of pours, which would weight products by how often
+they are bought and used. The preference axis between those two
+weightings is treated as a stress case in
+Section~\ref{sec:wrong}, because no source used here reports
+purchase weighted yield stresses.
+
+Every number in the text that comes from the model is filled in
+from results files by the build script, so the prose cannot drift
+away from the calculation. Inputs taken from a source and inputs
+assumed are marked as such in Table~\ref{tab:inputs}. The claimed
+pour speed of 0.045~km/h published by the manufacturer
+\cite{heinz} and the grade band for flow in a consistometer trough
+\cite{usda} are used only as checks after the model is built.
+Neither number enters the fit, the central inputs, or the
+uncertainty draws.
+
+\section{Method}
+\subsection{Rheology}
+The constitutive model is the Herschel--Bulkley equation
+\cite{herschelbulkley},
+\begin{equation}
+\tau = \tau_y + K \dot{\gamma}^{\,n}
+\qquad \text{for } \tau > \tau_y,
+\label{eq:hb}
+\end{equation}
+with no sustained flow for $\tau \le \tau_y$. Here $\tau_y$ is the
+yield stress, $K$ is a consistency coefficient with units of
+Pa\,s$^{n}$, $\dot{\gamma}$ is the shear rate, and $n$ is a flow
+index below one for a shear thinning material. The twenty product
+survey found that this form described commercial ketchups well
+\cite{panovska}. A separate formulation study, in which
+hydrocolloid thickeners were added at several concentrations and
+the temperature was varied from 25 to 55~$^{\circ}$C, fitted the
+same equation and reported consistency coefficients from 6.56 to
+20.10~Pa\,s$^{n}$ and flow indices from 0.216 to 0.263
+\cite{koocheki}. Those ranges come from supplemented formulations,
+so they are wider than the range for a single plain product, and
+the paper treats them as an uncertainty band rather than as a
+measurement of one bottle. The central consistency is the
+geometric centre of the reported range,
+$K = @@k_central@@$~Pa\,s$^{n}$, and the central flow index is the
+midpoint of its range, $n = @@n_central@@$. The density is taken
+from a specific gravity of about 1.13 reported for ketchup in a
+pump application guide \cite{viking}, giving
+$\rho = 1130$~kg/m$^{3}$, with 1080 to 1150~kg/m$^{3}$ carried as
+the uncertainty range. Density is a minor input here, because it
+enters the gate linearly and the measured yield stress spread is
+far wider in relative terms.
+
+One distinction matters throughout. The survey measured a static
+yield stress, the stress needed to start a rested sample moving.
+Once material is flowing, the network is already broken, and the
+stress needed to keep it flowing can be lower. Ketchup also shows
+thixotropy, meaning that its structure breaks down under sustained
+shear and rebuilds over minutes at rest. The survey reported that
+large strain collapsed the elastic moduli of its samples and that
+the moduli recovered within a few minutes after the strain stopped
+\cite{panovska}. Application literature on commercial ketchups
+similarly describes a glass bottle product that is not expected to
+flow freely until the bottle is shocked with a firm tap, alongside
+measurable structure recovery after dispensing \cite{tainstruments}.
+The model therefore uses the static yield stress for the gate,
+which is a starting problem, and treats any reduction after shaking
+as a labelled scenario rather than as a measured constant, because
+the sources report the existence and timescale of recovery without
+a single breakdown factor that could be carried into the flow
+integral honestly.
+
+\subsection{The Yield Gate in an Air Locked Bottle}
+Consider the bottle inverted and held still, with the mouth open.
+Sauce cannot simply fall out as a continuous column, because air
+must enter to replace the volume that leaves, and in a narrow neck
+filled with a yield stress material the entering air and the
+leaving sauce must pass each other through the same opening. In
+the limiting case that this paper models first, the column above
+the neck is supported by the pressure difference across it, the
+familiar air lock that holds liquid in an inverted drinking straw,
+and the only load on the neck wall is the weight of the plug of
+sauce inside the neck itself. A force balance on a cylindrical
+plug of radius $R$ and length $L$ gives
+\begin{equation}
+\pi R^{2} L \rho g = 2 \pi R L \tau_w,
+\qquad\text{so}\qquad
+\tau_w = \frac{\rho g R}{2},
+\label{eq:plug}
+\end{equation}
+where $\tau_w$ is the shear stress at the neck wall. The plug
+length cancels, which is the first surprise of the problem: a
+longer neck does not pull harder, because a longer plug has
+proportionally more wall to hold it up. Only the bore radius
+matters. At the central assumed bore radius of 11~mm, equation
+(\ref{eq:plug}) gives $\tau_w = @@tau_w@@$~Pa. Set against the
+measured yield distribution, that stress exceeds the mean yield
+stress by a factor of @@tau_ratio@@ and falls short of the maximum
+measured yield stress of 65~Pa. The bottle neck, in other words,
+is dimensioned almost exactly at the threshold of the material it
+contains. Whether that is design or accident cannot be decided
+from the sources used here, and the paper does not pretend
+otherwise. What can be decided is the consequence: small changes
+in bore, product, temperature, or tilt move the system across the
+gate, and near the gate the flow rate is extraordinarily sensitive
+to the distance past it.
+
+The bore radius deserves an explicit confession. No source used
+here publishes the inner bore of a specific glass ketchup bottle,
+and outer neck finish dimensions overstate the opening that the
+sauce sees. The central value of 11~mm radius and the stress range
+of 9 to 13~mm are therefore assumed, chosen to bracket plausible
+inner bores for a wide mouth sauce bottle, and every headline is
+stress tested across that range. This is the weakest input in the
+paper, and Section~\ref{sec:wrong} quantifies how much of the
+conclusion it carries.
+
+Inverting equation (\ref{eq:plug}) gives the critical bore radius
+at which gravity alone just yields a product of given yield stress,
+$R_c = 2\tau_y / (\rho g)$. For the mean product the critical
+radius is @@rcrit_mean@@~mm. For the weakest product in the survey
+it is @@rcrit_min@@~mm, and for the strongest it is
+@@rcrit_max@@~mm. A bottle whose bore sat below @@rcrit_min@@~mm
+radius would hold every surveyed product indefinitely, and a
+bottle above @@rcrit_max@@~mm radius would release every one of
+them, at least through the gate. Real bottles sit between those
+bounds, which is why the same gesture works on one bottle and
+fails on the next.
+
+\subsection{Flow Rate Once Yielded}
+When the wall stress exceeds the yield stress, laminar flow of a
+Herschel--Bulkley material in a circular tube has a known
+structure \cite{pipeflow}. The shear stress grows linearly from
+zero at the centreline to $\tau_w$ at the wall, so there is an
+inner core of radius $R \tau_y / \tau_w$ where the stress is below
+yield and the material travels as an unsheared plug, surrounded by
+a yielded annulus where equation (\ref{eq:hb}) sets the shear
+rate. At central inputs the plug occupies @@plug_frac_pct@@ percent
+of the bore radius, which means most of the cross section is not
+shearing at all and the entire velocity difference between the
+moving plug and the stationary wall is taken up in a thin annulus
+near the glass. The volumetric rate follows from the
+Rabinowitsch--Mooney integral,
+\begin{equation}
+Q = \frac{\pi R^{3}}{\tau_w^{3}}
+\int_{\tau_y}^{\tau_w} \tau^{2}
+\left(\frac{\tau - \tau_y}{K}\right)^{1/n} d\tau,
+\label{eq:q}
+\end{equation}
+which the model evaluates in closed form by expanding
+$\tau^{2} = (\tau_y + u)^{2}$ with $u = \tau - \tau_y$. The
+checker script recomputes the same integral by numerical
+quadrature, verifies the Newtonian limit against the
+Hagen--Poiseuille equation, and verifies the $n = 1$ limit against
+the Buckingham--Reiner equation for a Bingham material, so the
+hard step of the paper is checked three independent ways before
+any number reaches the text. The mean neck velocity reported
+throughout is $v = Q / (\pi R^{2})$. It is a cross sectional mean
+at fixed properties, not the speed of the visible front of a
+glugging pour, and the reality check in Section~\ref{sec:checks}
+keeps that distinction in view when it compares the model against
+a claimed pour speed whose measurement definition was never
+published.
+
+The exponent $1/n$ in equation (\ref{eq:q}) is the engine of the
+whole phenomenon. With $n$ near 0.24, the exponent is near 4.2, so
+the flow rate depends on roughly the fourth power of the excess
+stress $\tau_w - \tau_y$, weighted by terms in $\tau_y$. A system
+sitting just past its gate therefore does not pour a little. It
+creeps at a rate that rounds to nothing, and a modest push past
+the gate multiplies the rate by orders of magnitude. The waiting
+and the flood are the same equation evaluated at two nearby
+points.
+
+\subsection{Interventions: Tilt, Tap, and Shake}
+Tilting the bottle away from vertical reduces the axial component
+of gravity, so the plug wall stress scales with the cosine of the
+angle between the bottle axis and vertical. The critical tilt for
+the mean product in the central bore, where the wall stress falls
+to the yield stress, is @@crit_tilt@@ degrees from vertical. At
+45 degrees, a tilt often recommended in pouring advice, the wall
+stress is @@tilt45_tau@@~Pa, below the mean yield stress, so the
+model predicts that a mean product held at a steady 45 degrees
+does not start at all under plug weight alone. That prediction is
+not a claim that 45 degree pouring never works. It is a claim
+about which mechanism must be doing the work when it does work:
+either the head of sauce is partly vented and contributing
+pressure beyond the plug weight, or prior shaking has lowered the
+effective yield stress, or the product in hand is weaker than the
+survey mean. The model separates those mechanisms instead of
+letting a successful pour bless all of them at once.
+
+A tap works through acceleration. If the bottle is decelerated at
+rate $a$ while the sauce tries to continue, the effective gravity
+in the bottle frame rises to $g + a$ and the wall stress rises in
+proportion. The additional acceleration needed to yield even the
+strongest surveyed product in the central bore is only
+@@accel_max@@~m/s$^{2}$, and for a hypothetical rested product
+with an 80~Pa static yield stress, above the surveyed range, it is
+@@accel_rested@@~m/s$^{2}$. A firm tap that stops a bottle moving
+at 0.3~m/s within 10~ms imposes about 30~m/s$^{2}$ and a transient
+wall stress near @@tau_tap@@~Pa, several times any measured yield
+stress. The tap therefore does not need to be violent to clear the
+gate. Its real function is probably not the transient stress
+itself, which lasts milliseconds, but the structural breakdown it
+triggers, after which the lowered effective yield stress lets
+ordinary gravity finish the job. The shake scenario in this paper
+models that second stage directly, by halving the effective yield
+stress as a labelled assumption. The sources establish that
+structure collapses under large strain and recovers over minutes
+\cite{panovska}\cite{tainstruments}, but they do not publish a
+universal halving factor, so the scenario is reported as a
+scenario and never folded into the headline rate.
+
+\subsection{Uncertainty Propagation}
+Joint uncertainty is propagated by Monte Carlo sampling with
+200{,}000 draws and a fixed seed. Yield stress is drawn from a
+normal distribution with the measured mean and standard deviation,
+clipped to a wide physical range. Bore radius is drawn from a
+normal distribution centred on the assumed 11~mm with a 1~mm
+standard deviation, clipped to the assumed 9 to 13~mm stress range.
+Consistency is drawn log uniformly across its sourced range, flow
+index uniformly across its sourced range, and density uniformly
+across its sourced range. The draws are independent, which is an
+assumption forced by the sources: no study used here reports the
+joint distribution of yield stress and consistency across
+products, and the bore belongs to the bottle rather than the
+sauce. Independence matters most in the tails, where a weak
+product in a wide bore with a low consistency produces the fastest
+draws. The stuck share is more robust, because it depends only on
+yield stress against bore and density. Guessed probabilities in
+the text are rounded to one significant figure in words where they
+rest on assumed distributions, while percentages computed from the
+measured yield distribution carry the precision that distribution
+supports.
+
+\begin{table}[t]
+\caption{Model Inputs}\label{tab:inputs}\centering\footnotesize
+\begin{tabular}{@{}llll@{}}\toprule
+Input & Value & Unit & Basis\\\midrule
+Yield stress mean & 45 & Pa & Sourced \cite{panovska}\\
+Yield stress sd & 11 & Pa & Sourced \cite{panovska}\\
+Yield stress range & 25--65 & Pa & Sourced \cite{panovska}\\
+Consistency $K$ & 6.56--20.10 & Pa\,s$^{n}$ & Sourced \cite{koocheki}\\
+Flow index $n$ & 0.216--0.263 & -- & Sourced \cite{koocheki}\\
+Density & 1130 & kg/m$^{3}$ & Sourced \cite{viking}\\
+Activation energy & 5.5--21.5 & kJ/mol & Sourced \cite{koocheki}\\
+Neck bore radius & 11 (9--13) & mm & Assumed\\
+Neck length & 40 & mm & Assumed\\
+Serving size & 15 & mL & Assumed\\
+Tap deceleration & 30 & m/s$^{2}$ & Assumed scenario\\
+Shake yield factor & 0.5 & -- & Assumed scenario\\\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Checks}\label{sec:checks}
+\subsection{A Measurement Not Used in the Fit}
+The reality check compares the model's central mean neck velocity,
+@@v_central@@~mm/s, against the manufacturer's published claim
+that its ketchup pours from the glass bottle at 0.045~km/h
+\cite{heinz}, which is @@heinz_v@@~mm/s. The claimed speed was not
+used to choose any input, and the comparison can fail: had the
+model predicted a metre per second or a micrometre per second, the
+claim would have refuted it. The result is a partial pass with the
+failure stated plainly. The prediction and the claim agree to
+within a factor of @@ratio_heinz@@, so they agree at order of
+magnitude level, and they disagree by more than a factor of three,
+so a stricter test fails. Two readings of that gap are possible,
+and the paper does not choose between them on evidence it does not
+have. On the first reading, the model is missing driving pressure:
+a real pour is not perfectly air locked, some head contributes,
+and the true wall stress sits above the plug only value, which
+near the gate is enough to multiply the rate several times over.
+On the second reading, the claimed speed measures something else,
+such as the speed of the emerging front during the flowing part of
+a glug cycle, or a quality control target under a specified tap,
+rather than a time averaged mean velocity at rest properties. The
+manufacturer has not published a test method for the figure, so it
+is a company claim rather than a measurement with an uncertainty,
+and it is weighted accordingly. What the check does establish is
+that independently sourced rheology, an assumed bore, and a closed
+form flow integral land within one order of magnitude of the only
+published pour speed, with no parameter tuned to make that happen.
+Given that the same integral spans six orders of magnitude across
+the plausible input range, landing that close is evidence for the
+mechanism even though it is not evidence for the central value.
+
+The serving arithmetic makes the same point in kitchen units. At
+the central rate of @@q_central@@~mL/s, a 15~mL serving takes
+about @@serving_central@@~s of continuous flow. At the claimed
+speed, the same bore passes @@heinz_q@@~mL/s and the serving takes
+about @@heinz_serving@@~s. Anyone who has waited on a glass bottle
+will recognise the first number as the experience and the second
+as the advertisement, which is a qualitative observation rather
+than data, and the paper labels it as such.
+
+\subsection{A Secondary Consistency Check}
+United States grade standards for tomato ketchup require the
+product to flow 3.0 to 7.0~cm in 30~s at 20~$^{\circ}$C in a
+Bostwick consistometer, a level trough in which a fixed volume
+flows under its own weight after a gate is lifted \cite{usda}.
+That band corresponds to a trough front speed of
+@@bostwick_low_v@@ to @@bostwick_high_v@@~mm/s. The model's
+central mean neck velocity of @@v_central@@~mm/s falls inside that
+band. This is reported as a consistency check only, not as a
+second reality check, because the two velocities are different
+quantities: a gravity current front advancing over a trough floor
+is not a mean velocity in a tube, the driving stresses differ, and
+the grade band is a specification that products are formulated to
+meet rather than an independent measurement of a pour. Its value
+is narrower. It shows that the model's central rate sits in the
+range of speeds that the industry itself treats as normal gravity
+flow for this material, so the central prediction is not an
+artefact of an exotic parameter choice.
+
+\subsection{Internal Checks}
+The build runs a checker script that can fail the compilation. It
+recomputes the flow integral by numerical quadrature at four
+operating points including one just past the gate, verifies the
+Newtonian limit against Hagen--Poiseuille flow and the Bingham
+limit against the Buckingham--Reiner equation, confirms that the
+gate is exactly closed at yield and open just above it, recomputes
+the headline wall stress and stuck share from the inputs table by
+a second route, and scans the public files for personal
+information strings. All checks passed for the version of the
+paper that carries these numbers. Internal checks of this kind
+prove that the arithmetic implements the model. They say nothing
+about whether the model describes a bottle, which is what the
+external check above is for.
+
+\section{Results}
+\subsection{The Gate}
+At central inputs the plug wall stress of @@tau_w@@~Pa clears the
+mean yield stress of 45~Pa and fails against the top of the
+measured range. Treating the twenty product survey as an equally
+weighted prevalence over products, about @@p_stuck_pct@@ percent
+of products have a static yield stress above the central wall
+stress and would not start under plug weight alone in an 11~mm
+bore. That figure is sensitive to the assumed bore, as it must be,
+because the gate is a comparison of two similar numbers. In a
+9~mm bore the stuck share rises to
+@@sens_neck_radius_mm_9_pstuck@@ percent, at 10~mm it is
+@@sens_neck_radius_mm_10_pstuck@@ percent, at the central 11~mm
+it is @@sens_neck_radius_mm_11_pstuck@@ percent, at 12~mm it is
+@@sens_neck_radius_mm_12_pstuck@@ percent, and in a 13~mm bore it
+falls to @@sens_neck_radius_mm_13_pstuck@@ percent. The honest
+headline is therefore not a single stuck percentage. The honest
+headline is that the stuck share is of order one product in ten at
+plausible bores, neither rare enough to dismiss nor common enough
+to be the whole story, and that most bottles that refuse to pour
+are refusing for a reason beyond the static gate, most plausibly
+the air lock duty cycle and a rested structure stronger than the
+survey's handling produced. The model names that gap instead of
+absorbing it into a tuned yield stress.
+
+A useful scale for the yield stress is the thickness of a dollop
+that can support itself. A layer of sauce on a plate slumps until
+the basal stress falls to the yield stress, at a thickness near
+$\tau_y / (\rho g)$, which for the mean product is
+@@dollop@@~mm. Ketchup holds a peak a few millimetres tall and
+spreads below that, which matches the plate, and it confirms that
+the measured yield stress is the right size to matter at bottle
+scale. A material ten times weaker would never stick and never
+hold a peak. A material ten times stronger would need a spoon.
+Ketchup sits in the narrow band where a bottle neck, a dollop,
+and a tap all interact, and the interaction is the product
+experience.
+
+\subsection{The Rate}
+Figure~\ref{fig:radius} shows the mean neck velocity against bore
+radius for the weakest, mean, and strongest surveyed products. The
+curves are nearly vertical where they cross the claimed pour
+speed, which is the graphical form of the knife edge. For the mean
+product, widening the bore from 10~mm to 12~mm radius moves the
+velocity from @@sens_neck_radius_mm_10_v@@~mm/s to
+@@sens_neck_radius_mm_12_v@@~mm/s, a factor of about forty for a
+two millimetre change in a dimension nobody measures at the table.
+At the central 11~mm bore, the weakest surveyed product flows at
+@@sens_yield_pa_25_v@@~mm/s, the mean product at
+@@sens_yield_pa_45_v@@~mm/s, and the strongest does not flow at
+all. The consistency and flow index ranges move the central rate
+less dramatically but still materially: the low end of the
+consistency range gives @@sens_k_low_6p56_v@@~mm/s and the high
+end gives @@sens_k_high_20p1_v@@~mm/s, while the flow index range
+gives @@sens_n_low_0p216_v@@ to @@sens_n_high_0p263_v@@~mm/s.
+Every one of these sensitivities is a consequence of the fourth
+power dependence on excess stress, and together they imply that
+quoting a pour speed to two significant figures for an unspecified
+bottle at an unspecified temperature is not a measurement. It is a
+slogan with units.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_radius.pdf}
+\caption{Mean neck velocity against bore radius at three measured
+yield stresses, with the manufacturer's claimed pour speed marked.
+The curves cross the claim almost vertically, so small geometry
+changes move the pour between creep and flood.}
+\label{fig:radius}
+\end{figure}
+
+\subsection{The Distribution Over Plausible Bottles}
+Figure~\ref{fig:mc} shows the Monte Carlo distribution of mean
+neck velocity over flowing draws, with joint uncertainty in yield
+stress, bore, consistency, flow index, and density propagated
+through the flow integral rather than added afterwards. About
+@@mc_p_stuck_pct@@ percent of all draws never flow under plug
+weight alone. Among flowing draws, the tenth percentile velocity
+is @@mc_v_p10@@~mm/s, the median is @@mc_v_median@@~mm/s, and the
+ninetieth percentile is @@mc_v_p90@@~mm/s. The distribution spans
+more than four orders of magnitude between its tenth and ninetieth
+percentiles, which is the quantitative form of the domestic
+observation that ketchup either will not come out or comes out all
+at once. About @@mc_within3_pct@@ percent of all draws land within
+a factor of three of the claimed pour speed, and about
+@@mc_faster_pct@@ percent exceed it. The median flowing draw
+delivers a 15~mL serving in about @@mc_serving_median@@~s of
+continuous flow. No draw in the distribution is the bottle in any
+particular kitchen, and the paper does not present the median as a
+prediction for a named product. The distribution is the prediction:
+a wide, gate truncated spread with a stuck mass at zero, which is
+exactly the shape of the reported experience.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_mc.pdf}
+\caption{Monte Carlo distribution of mean neck velocity over
+flowing draws, with joint input uncertainty propagated through the
+flow integral. About @@mc_p_stuck_pct@@ percent of draws are stuck
+at exactly zero and are not shown on the logarithmic axis.}
+\label{fig:mc}
+\end{figure}
+
+\subsection{Tilt, Tap, and Shake}
+Figure~\ref{fig:tilt} shows the plug wall stress falling with tilt
+angle against the measured yield band. The mean product stops
+starting beyond @@crit_tilt@@ degrees from vertical, and even the
+weakest surveyed product stops beyond the angle where the wall
+stress falls to 25~Pa. Gentle tilting is therefore not a mild
+version of inverting. It is a different regime in which the gate
+is closed for most products, and any flow observed at a shallow
+tilt is evidence that another mechanism, vented head or broken
+structure, is supplying the missing stress. The tap calculation
+shows how little acceleration the gate itself needs:
+@@accel_max@@~m/s$^{2}$ beyond gravity yields the strongest
+surveyed product, and a firm tap supplies roughly forty times
+that. Tapping harder than that cannot open the gate further,
+because the gate is binary. What harder tapping can do is break
+more structure, and the shake scenario prices that effect. Halving
+the effective yield stress at central inputs raises the mean neck
+velocity to @@v_shaken@@~mm/s and the rate to
+@@q_shaken@@~mL/s, so the 15~mL serving arrives in about
+@@serving_shaken@@~s. That figure overstates a real shaken pour,
+because inertia, air entry, and the finite volume in the neck all
+cap the rate below the steady flow integral, and the paper
+reports it as an upper bound scenario rather than a prediction.
+Even discounted heavily, it explains the flood: the same fourth
+power that makes the unshaken bottle creep makes the shaken
+bottle violent, with no change in geometry and no change in
+technique beyond the shake itself.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_tilt.pdf}
+\caption{Plug wall stress against tilt angle for the central bore,
+against the measured yield stress band of twenty commercial
+products. The mean product stops starting beyond
+@@crit_tilt@@ degrees from vertical under plug weight alone.}
+\label{fig:tilt}
+\end{figure}
+
+\subsection{Temperature}
+The formulation study reported Arrhenius activation energies for
+apparent viscosity from 5.5 to 21.5~kJ/mol \cite{koocheki}.
+Applying that temperature dependence to the consistency
+coefficient, as a labelled modelling choice, a bottle at
+refrigerator temperature near 5~$^{\circ}$C has a consistency
+@@temp_low_ratio@@ to @@temp_high_ratio@@ times its value at
+23~$^{\circ}$C. Because the flow rate depends on consistency to
+roughly the negative fourth power through the exponent $1/n$, that
+modest viscosity change cuts the central mean neck velocity from
+@@v_central@@~mm/s to between @@temp_low_v@@ and
+@@temp_high_v@@~mm/s. Cold ketchup pours slowly in this model not
+because the gate closes, since the yield stress temperature
+dependence is not in the sources and is not modelled, but because
+the yielded annulus resists far more strongly. The stress case
+also exposes a measurement gap: a yield stress survey at
+refrigerator temperature would be worth more than another decimal
+place on any room temperature number.
+
+\begin{table}[t]
+\caption{One Input at a Time Sensitivity of Mean Neck Velocity}
+\label{tab:sens}\centering\footnotesize
+\begin{tabular}{@{}ll@{}}\toprule
+Case & Velocity (mm/s)\\\midrule
+Bore radius 9 mm & @@sens_neck_radius_mm_9_v@@\\
+Bore radius 10 mm & @@sens_neck_radius_mm_10_v@@\\
+Bore radius 11 mm (central) & @@sens_neck_radius_mm_11_v@@\\
+Bore radius 12 mm & @@sens_neck_radius_mm_12_v@@\\
+Bore radius 13 mm & @@sens_neck_radius_mm_13_v@@\\
+Yield stress 25 Pa & @@sens_yield_pa_25_v@@\\
+Yield stress 35 Pa & @@sens_yield_pa_35_v@@\\
+Yield stress 45 Pa (mean) & @@sens_yield_pa_45_v@@\\
+Yield stress 55 Pa & @@sens_yield_pa_55_v@@\\
+Yield stress 65 Pa & @@sens_yield_pa_65_v@@\\
+Consistency low end & @@sens_k_low_6p56_v@@\\
+Consistency high end & @@sens_k_high_20p1_v@@\\
+Flow index low end & @@sens_n_low_0p216_v@@\\
+Flow index high end & @@sens_n_high_0p263_v@@\\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_sensitivity.pdf}
+\caption{Sensitivity of mean neck velocity to bore radius and yield
+stress, one input at a time. The dashed line is the claimed pour
+speed and the dotted line is the central prediction. A velocity of
+zero for the strongest product is plotted at the axis floor.}
+\label{fig:sens}
+\end{figure}
+
+\section{Rejected Scores}
+Two simpler models were computed and rejected, and the reasons are
+part of the record. The first is a Newtonian model with a single
+viscosity. Taking the agitated viscosity of about 5~Pa\,s reported
+in the pump guide \cite{viking}, Hagen--Poiseuille flow under the
+plug gravity gradient predicts a rate of @@q_newton@@~mL/s, faster
+than the claimed pour, for every product, at every tilt, forever.
+It has no stuck state, so it cannot represent the phenomenon under
+study, and its single viscosity hides the four orders of magnitude
+that the yield stress and shear thinning produce between rest and
+flow. A viscosity number for ketchup without a shear rate and a
+yield stress is not a simplification of the truth. It is a
+different material.
+
+The second rejected model is the fully vented bottle, in which the
+whole head of sauce drives flow through the neck with no air lock.
+With a 50~mm head above a 40~mm neck, the wall stress rises to
+@@tau_vented@@~Pa and the flow integral predicts a mean velocity
+of @@v_vented@@~mm/s, which exceeds even the frictionless
+Torricelli speed for that head, @@torricelli@@~mm/s. A model that
+predicts faster than free fall has left its domain: inertia, air
+entry, and entrance losses, none of which are in the steady
+laminar integral, govern that regime. The vented calculation is
+still useful as a bound. It shows that if the air lock ever fully
+released, the bottle would empty in a rush that no one reports, so
+real pours must live between the air locked plug model and the
+vented bound, gated by how fast air can get back in. Related work
+on squeeze bottles shows the same air coupling from the other
+side, with a critical threshold for splatter set by the amount of
+air, the compression rate, and the nozzle diameter
+\cite{cuttle}. Air is not a detail in sauce dispensing. It is half
+the mechanism, and the plug model is the limiting case where air
+wins completely.
+
+\section{What Could Be Wrong}\label{sec:wrong}
+The weakest input is the assumed bore radius. The gate compares a
+wall stress proportional to radius against a measured yield
+distribution, and the rate depends on the excess stress to roughly
+the fourth power, so the bore carries more of the answer than any
+sourced input. If real inner bores cluster near 9~mm radius, the
+stuck share by product count rises to
+@@sens_neck_radius_mm_9_pstuck@@ percent and the central velocity
+falls to @@sens_neck_radius_mm_9_v@@~mm/s, and the claimed pour
+speed becomes unreachable without venting or shaking. If bores
+cluster near 13~mm, the stuck share falls to
+@@sens_neck_radius_mm_13_pstuck@@ percent and the velocity rises
+to @@sens_neck_radius_mm_13_v@@~mm/s, above the claim. The
+conclusion that survives the whole assumed range is the knife
+edge itself: at every bore in the range, some surveyed products
+stick, the rate distribution spans orders of magnitude, and tilt
+closes the gate. The conclusion that does not survive is any
+single pour speed, including the central one, which is why the
+abstract reports the distribution alongside it.
+
+The second weakness is the difference between static and dynamic
+yield stress, compounded by thixotropic recovery. The survey
+handled its samples before measurement, and a bottle that has sat
+undisturbed for weeks may present a higher effective yield stress
+than the survey mean, while a bottle in its second pour of a meal
+presents a lower one. The model handles the first case with the
+80~Pa rested scenario, which still yields under a tap acceleration
+of @@accel_rested@@~m/s$^{2}$, and the second case with the halved
+yield shake scenario. Neither scenario is measured, and a reader
+who distrusts both should keep the gate and rate results, which do
+not use them, and discard the intervention magnitudes while
+keeping their direction.
+
+The third weakness is the prevalence weighting. The stuck share of
+@@p_stuck_pct@@ percent weights each of the twenty surveyed
+products equally, because that is how they were sampled. Pours
+weight products by purchase and use, and if the strongest products
+are niche brands that few people buy, the share of pours that
+stick is lower than the share of products that stick, while if a
+strong product is a market leader the reverse holds. No source
+used here reports yield stress by market share, so the paper
+reports the product prevalence, names the preference axis that
+separates it from pour prevalence, and does not convert one into
+the other with an invented weighting. The same caution applies to
+the Monte Carlo distribution, which is a distribution over
+plausible product and bottle combinations, not over breakfasts.
+
+The fourth weakness is the air lock idealisation. Real pours glug:
+air enters in bubbles, the head partly vents, flow surges and
+stalls, and the time averaged rate is the flowing rate multiplied
+by a duty cycle that this paper does not model. The plug model
+therefore predicts an instantaneous flowing rate during the air
+locked phase, and a time averaged pour rate would be lower during
+stalls and higher during vented surges. The factor of
+@@ratio_heinz@@ gap to the claimed speed could live entirely in
+that duty cycle, or entirely in the bore, or in the definition of
+the claim, and the available evidence does not separate those
+explanations. A model that tuned a duty cycle to close the gap
+would convert the reality check into a fitting target and destroy
+its value, so the gap is left open and labelled.
+
+Finally, the consistency and flow index ranges come from
+hydrocolloid supplemented formulations across a temperature range
+\cite{koocheki}, which widens the Monte Carlo tails beyond what a
+single plain product would produce. Narrower rheology would narrow
+the velocity distribution but would not move the gate, which
+depends only on the measured yield distribution and the bore. The
+headline mechanism is therefore more robust than the headline
+rate, and the paper's confidence is ordered the same way.
+
+\section{Limitations}
+\begin{itemize}
+\item The neck is modelled as a straight circular tube. Real necks
+taper, and a taper concentrates stress where the bore is narrowest,
+which the plug force balance approximates only at the chosen
+radius.
+\item Flow is steady and laminar at fixed properties. Glugging,
+bubble entry, inertia during surges, and structural breakdown
+during flow are outside the integral and are handled as bounds and
+scenarios.
+\item Wall slip, which the survey took care to avoid in its
+rheometry, is assumed absent at the glass wall. Slip would raise
+the rate at a given stress and narrow the gap to the claimed
+speed.
+\item The yield stress distribution is treated as normal with the
+measured mean and standard deviation from twenty products. The
+tails of that distribution, which set the stuck share, rest on few
+products.
+\item Temperature enters only through the consistency coefficient.
+The temperature dependence of yield stress was not in the sources
+and is not modelled.
+\item Squeeze bottles, pumps, and packets are different devices
+with different driving pressures and are outside the scope of the
+glass bottle model.
+\end{itemize}
+
+\section{Conclusion}
+Nothing happens, and then everything happens at once, because a
+glass ketchup bottle holds a yield stress material at a wall
+stress only @@tau_ratio@@ times its mean yield stress, in a regime
+where the flow rate depends on roughly the fourth power of the
+excess. At central inputs gravity clears the gate for most
+products, about @@p_stuck_pct@@ percent of products by count do
+not start, and those that start creep at @@v_central@@~mm/s, a
+factor of @@ratio_heinz@@ below the manufacturer's claimed pour
+speed, which the model did not use. Across plausible inputs the
+outcome distribution is the answer: a stuck mass near one draw in
+ten, a median flowing speed of @@mc_v_median@@~mm/s, and a fast
+tail above @@mc_v_p90@@~mm/s. Tilt closes the gate, a tap clears
+it with room to spare, and shaking converts creep into flood
+through structural breakdown. The folk techniques work, and now
+they have a stress budget.
+
+The measurement that would most change the answer is a paired one:
+the inner bore profile of real glass bottles, measured directly,
+together with the static and dynamic yield stress of the sauce
+inside those same bottles after a defined rest period, and a timed
+mass loss curve for inverted pours with and without a standardised
+tap. Bore and yield stress together set the gate, the mass loss
+curve would replace the claimed pour speed with a measurement that
+has a method and an uncertainty, and the pair would show whether
+the factor of @@ratio_heinz@@ gap is geometry, air, or advertising.
+Until that measurement exists, the bottle keeps its secret at
+exactly the stress where the secret matters most.
+
+\appendices
+\section{Reproducing the Results}
+The repository contains the inputs table in \texttt{data/}, the
+model, figure, verification, and placeholder filling scripts in
+\texttt{src/}, and the computed results in \texttt{results/}.
+Running \texttt{build.sh} reruns the model, redraws the figures
+from the results files, runs the checker script, fills every
+computed number in this text from the results, and compiles the
+PDF. The build fails on any leftover placeholder, any unused
+result key, or any failed check. The file \texttt{claims.csv}
+lists each sourced claim with its source, the supporting value,
+the date read, and whether the source was read in full, as an
+abstract, or second hand. Random seeds are fixed, so the Monte
+Carlo distribution is reproducible exactly.
+
+\begin{thebibliography}{00}
+\bibitem{panovska} Z. Panovsk\'a, P. \v{S}tern, A. V\'achov\'a,
+D. Luke\v{s}ov\'a, and J. Pokorn\'y, ``Textural and flavour
+characteristics of commercial tomato ketchups,'' \emph{Czech J.
+Food Sci.}, vol. 27, no. 3, pp. 165--170, 2009.
+\bibitem{koocheki} A. Koocheki, A. Ghandi, S. M. A. Razavi,
+S. A. Mortazavi, and T. Vasiljevic, ``The rheological properties of
+ketchup as a function of different hydrocolloids and
+temperature,'' \emph{Int. J. Food Sci. Technol.}, vol. 44,
+pp. 596--602, 2009.
+\bibitem{herschelbulkley} W. H. Herschel and R. Bulkley,
+``Konsistenzmessungen von Gummi-Benzoll\"osungen,'' \emph{Kolloid
+Z.}, vol. 39, pp. 291--300, 1926.
+\bibitem{heinz} Kraft Heinz Canada, ``Heinz will reward those in
+traffic, driving at speed of its ketchup, 0.045 km/h,'' press
+release, Jun. 2021.
+\bibitem{usda} U.S. Department of Agriculture, Agricultural
+Marketing Service, ``United States standards for grades of tomato
+ketchup,'' grade standard, consistency by Bostwick consistometer
+at 20~$^{\circ}$C.
+\bibitem{viking} Viking Pump, ``Ketchup,'' application guide entry:
+static viscosity up to 50{,}000 cP, agitated viscosity about
+5{,}000 cP, specific gravity about 1.13.
+\bibitem{tainstruments} TA Instruments, ``Tailoring ketchup flow
+properties for specific containers,'' application note RS-13:
+glass bottle product not expected to flow freely until shocked
+with a firm tap, with structure recovery after dispensing.
+\bibitem{cuttle} C. Cuttle and C. W. MacMinn, ``Dynamics of
+compressible displacement in a capillary tube,'' arXiv:2112.12898,
+2021. Squeeze bottle splatter threshold depends on air amount,
+compression rate, and nozzle diameter.
+\bibitem{pipeflow} S. Savitskaya and Y. Wang, ``Pipe flow of
+viscoplastic fluids and analytical predictions of concrete pumping
+based on the shear-stress-dependent parabolic model,''
+\emph{Processes}, vol. 11, no. 6, p. 1745, 2023. Plug radius and
+flow rate integral relations for viscoplastic pipe flow.
+\end{thebibliography}
+\end{document}
