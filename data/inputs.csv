@@ -1,0 +1,22 @@
+input,value,unit,basis,source
+density,1130,kg/m3,sourced specific gravity about 1.13,viking
+density_low,1080,kg/m3,sourced range low,viking
+density_high,1150,kg/m3,sourced range high,viking
+yield_mean,45,Pa,sourced mean of 20 commercial ketchups,panovska2009
+yield_sd,11,Pa,sourced standard deviation,panovska2009
+yield_min,25,Pa,sourced minimum,panovska2009
+yield_max,65,Pa,sourced maximum,panovska2009
+consistency_low,6.56,Pa s^n,sourced Herschel-Bulkley range low,koocheki2009
+consistency_high,20.10,Pa s^n,sourced Herschel-Bulkley range high,koocheki2009
+flow_index_low,0.216,dimensionless,sourced Herschel-Bulkley range low,koocheki2009
+flow_index_high,0.263,dimensionless,sourced Herschel-Bulkley range high,koocheki2009
+activation_low,5492.6,J/mol,sourced Arrhenius range low,koocheki2009
+activation_high,21475.8,J/mol,sourced Arrhenius range high,koocheki2009
+neck_radius,11,mm,assumed inner bore radius of a glass bottle neck,assumed
+neck_radius_low,9,mm,assumed stress range low,assumed
+neck_radius_high,13,mm,assumed stress range high,assumed
+neck_length,40,mm,assumed for vented head scenario,assumed
+serving,15,mL,assumed tablespoon scale serving,assumed
+heinz_speed,12.5,mm/s,check only not used in fit company claim 0.045 km/h,heinz2021
+bostwick_low,3.0,cm per 30 s,check only grade band low,usda
+bostwick_high,7.0,cm per 30 s,check only grade band high,usda
